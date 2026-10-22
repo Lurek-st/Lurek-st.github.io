@@ -1,4 +1,4 @@
-/* Beyond Work runtime coordinator. Stage 5 currently enhances Stay Moving only. */
+/* Beyond Work: photo selection and the shared runtime coordinator. */
 (() => {
   const SPORT_COPY = {
     cn: ["\u7fbd\u6bdb\u7403", "\u6e38\u6cf3", "\u5339\u514b\u7403", "\u7f51\u7403", "\u8dd1\u6b65", "\u51b2\u6d6a", "Wargame"],
@@ -6,7 +6,7 @@
   };
 
   const MOTION = {
-    baseVelocity: 16,
+    baseVelocity: 19.2,
     hoverMultiplier: 5,
     enterSeconds: 0.15,
     leaveSeconds: 0.28
@@ -19,6 +19,109 @@
 
   function currentLanguage() {
     return localStorage.getItem("lang") === "cn" ? "cn" : "en";
+  }
+
+  function initCompanions() {
+    const gallery = document.querySelector('#beyond-work .beyond-work__companions-media');
+    if (!gallery) return;
+    const photos = [...gallery.querySelectorAll('figure')];
+    const rest = [{ angle: -3.2, scale: .924 }, { angle: 4.5, scale: .905 }, { angle: -5.2, scale: .893 }];
+    const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+    let pinned = -1, hovered = -1, focused = -1, suppressedHover = -1, lastPointer = null;
+    const buttons = photos.map((photo, index) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'beyond-work__companion-button';
+      button.setAttribute('aria-pressed', 'false');
+      const image = photo.querySelector('img');
+      photo.insertBefore(button, image); button.append(image);
+      button.addEventListener('click', () => {
+        pinned = pinned === index ? -1 : index;
+        hovered = focused = -1;
+        suppressedHover = pinned < 0 ? index : -1;
+        render();
+      });
+      button.addEventListener('focus', () => {
+        if (button.matches(':focus-visible')) { focused = index; render(); }
+      });
+      button.addEventListener('blur', () => { if (focused === index) { focused = -1; render(); } });
+      return button;
+    });
+    function labels() {
+      const cn = currentLanguage() === 'cn';
+      const names = cn ? ['金毛', '孟加拉豹猫一家', '乐高旁的豹猫'] : ['Golden retriever', 'Bengal cat family', 'Bengal cat beside LEGO'];
+      buttons.forEach((button, index) => {
+        button.setAttribute('aria-label', cn
+          ? `${pinned === index ? '还原' : '固定放大'}${names[index]}照片`
+          : `${pinned === index ? 'Restore' : 'Pin enlarged'} ${names[index]} photo`);
+      });
+    }
+    function render() {
+      const selected = hovered >= 0 ? hovered : focused >= 0 ? focused : pinned;
+      const width = gallery.clientWidth;
+      // Geometry always starts from the unchanged layout, never a moving frame.
+      const bounds = photos.map(photo => ({ x: photo.offsetLeft, y: photo.offsetTop, w: photo.offsetWidth, h: photo.offsetHeight }));
+      const bottom = Math.max(gallery.clientHeight, ...bounds.map(box => box.y + box.h));
+      gallery.dataset.companionSelected = selected < 0 ? 'none' : String(selected);
+      gallery.dataset.companionPinned = pinned < 0 ? 'none' : String(pinned);
+      photos.forEach((photo, index) => {
+        const active = selected === index;
+        const base = rest[index], box = bounds[index];
+        let angle = base.angle, scale = base.scale, x = 0, y = 0;
+        if (selected >= 0) {
+          if (active) {
+            angle = [-1.2, -2.4, 2.2][index];
+            // Each image reaches a comparable visual footprint, including the
+            // small LEGO cat; the dog no longer dominates every selected pose.
+            const rad = Math.abs(angle) * Math.PI / 180;
+            scale = Math.min(width * .67 / (box.w * Math.cos(rad) + box.h * Math.sin(rad)),
+              bottom * .91 / (box.h * Math.cos(rad) + box.w * Math.sin(rad)));
+            x = width * [.40, .57, .57][index] - box.x - box.w / 2;
+            y = bottom * [.52, .43, .57][index] - box.y - box.h / 2;
+          } else {
+            scale *= .76;
+            angle = [-7, 8, -9][index];
+            x = (index === 0 ? -.055 : .045) * width;
+            y = [0, -.025 * bottom, .025 * bottom][index];
+          }
+          const rad = Math.abs(angle) * Math.PI / 180;
+          const halfW = (box.w * Math.cos(rad) + box.h * Math.sin(rad)) * scale / 2;
+          const halfH = (box.h * Math.cos(rad) + box.w * Math.sin(rad)) * scale / 2;
+          x = Math.max(4 + halfW - box.x - box.w / 2, Math.min(width - 4 - halfW - box.x - box.w / 2, x));
+          y = Math.max(halfH - box.y - box.h / 2, Math.min(bottom - halfH - box.y - box.h / 2, y));
+        }
+        photo.style.setProperty('--companion-x', `${x}px`);
+        photo.style.setProperty('--companion-y', `${y}px`);
+        photo.style.setProperty('--companion-angle', `${angle}deg`);
+        photo.style.setProperty('--companion-scale', scale);
+        photo.style.zIndex = active ? '5' : String(index + 1);
+        buttons[index].setAttribute('aria-pressed', String(pinned === index));
+      });
+      labels();
+    }
+    gallery.addEventListener('pointermove', event => {
+      if (!finePointer.matches || event.pointerType === 'touch') return;
+      // Transforming a card can fire pointerenter under a stationary pointer.
+      // Only real pointer movement chooses another card, preventing hover churn.
+      if (lastPointer && Math.hypot(event.clientX - lastPointer.x, event.clientY - lastPointer.y) < 1) return;
+      lastPointer = { x: event.clientX, y: event.clientY };
+      const index = buttons.indexOf(event.target.closest('.beyond-work__companion-button'));
+      if (index < 0 || index === suppressedHover) return;
+      suppressedHover = -1;
+      if (hovered !== index) { hovered = index; focused = -1; render(); }
+    });
+    gallery.addEventListener('pointerleave', () => {
+      hovered = suppressedHover = -1; lastPointer = null; render();
+    });
+    gallery.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      suppressedHover = hovered >= 0 ? hovered : buttons.indexOf(document.activeElement);
+      pinned = hovered = focused = -1; render();
+    });
+    finePointer.addEventListener('change', () => { hovered = suppressedHover = -1; lastPointer = null; render(); });
+    new ResizeObserver(render).observe(gallery);
+    document.addEventListener('app:languagechange', labels);
+    render();
   }
 
   function initStayMoving() {
@@ -173,8 +276,9 @@
   function initBeyondWorkOnce() {
     if (initialized) return;
     initialized = true;
+    initCompanions();
     initStayMoving();
-    import("./beyond-work-stories.js")
+    import("./beyond-work-stories.js?v=20261022-life")
       .then(({ initStories }) => initStories())
       .then((controller) => { storiesController = controller; })
       .catch((error) => console.warn("Stories D3 runtime unavailable; retaining the static fallback.", error));

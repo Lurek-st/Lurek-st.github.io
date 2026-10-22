@@ -443,20 +443,19 @@ html[lang^="en"] [data-stage] .skill-tab > span { overflow-wrap: normal; }
   [data-stage] #contact { width: calc(100% + 2rem); margin-inline: -1rem; padding-inline: 1rem; }
 }
 
-/* Rotate inside each photo's existing footprint; the collage layout and its height do not change. */
+/* Keep the collage's layout footprint fixed while the selected photo comes forward. */
 [data-stage] #beyond-work .beyond-work__companions-media figure {
   --companion-angle: -3.2deg;
   --companion-scale: .924;
-  --companion-hover-angle: -2deg;
   transform-origin: center;
-  transform: rotate(var(--companion-angle)) scale(var(--companion-scale));
-  transition: transform 420ms var(--stage-ease);
+  transform: translate3d(var(--companion-x, 0px), var(--companion-y, 0px), 0) rotate(var(--companion-angle)) scale(var(--companion-scale));
+  transition: transform 520ms var(--stage-ease);
 }
-[data-stage] #beyond-work .beyond-work__companions-media figure:nth-child(2) { --companion-angle: 4.5deg; --companion-scale: .905; --companion-hover-angle: 3deg; }
-[data-stage] #beyond-work .beyond-work__companions-media figure:nth-child(3) { --companion-angle: -5.2deg; --companion-scale: .893; --companion-hover-angle: -3.6deg; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  [data-stage]:not(.motion-paused) #beyond-work .beyond-work__companions-media figure:hover { transform: rotate(var(--companion-hover-angle)) scale(var(--companion-scale)); }
-}
+[data-stage] #beyond-work .beyond-work__companions-media figure:nth-child(2) { --companion-angle: 4.5deg; --companion-scale: .905; }
+[data-stage] #beyond-work .beyond-work__companions-media figure:nth-child(3) { --companion-angle: -5.2deg; --companion-scale: .893; }
+[data-stage] #beyond-work .beyond-work__companion-button { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+[data-stage] #beyond-work .beyond-work__companion-button img { display: block; width: 100%; height: 100%; }
+[data-stage] #beyond-work .beyond-work__companion-button:focus-visible { outline: 3px solid var(--bw-accent); outline-offset: -5px; }
 @media (prefers-reduced-motion: reduce) { [data-stage] #beyond-work .beyond-work__companions-media figure { transition: none; } }
 [data-stage].motion-paused #beyond-work .beyond-work__companions-media figure { transition: none; }
 
@@ -472,6 +471,40 @@ html[lang^="en"] [data-stage] .skill-tab > span { overflow-wrap: normal; }
 }
 [data-stage] #qualification .qualification__tabs {
   margin-bottom: 56px;
+}
+[data-stage] #qualification .qualification__button {
+  min-height: 44px;
+  padding: 0 0 12px;
+  overflow: visible;
+  transform: none;
+  transition: color 180ms ease;
+}
+[data-stage] #qualification .qualification__button::before {
+  bottom: 0;
+  width: min(56px, 60%);
+  height: 2px;
+  border-radius: 999px;
+  background: var(--stage-link-hover);
+  opacity: 0;
+  transform: translateX(-50%) scaleX(.8);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+[data-stage] #qualification .qualification__button:hover::before { opacity: .45; transform: translateX(-50%) scaleX(1); }
+[data-stage] #qualification .qualification__button.qualification__active::before { opacity: 1; transform: translateX(-50%) scaleX(1); }
+/* Keep the phone's return control in the page gutter, clear of reading and selection. */
+[data-stage] .control-icon { display: block; width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+[data-stage] #theme-button::before { content: none; }
+[data-stage] .theme-icon--sun,
+[data-stage].dark-theme .theme-icon--moon { display: none; }
+[data-stage].dark-theme .theme-icon--sun { display: block; }
+[data-stage] .scrollup { display: grid; place-items: center; min-height: 36px; }
+@media (max-width: 767px) {
+  [data-stage] .scrollup { right: 0; display: grid; place-items: center; width: 24px; height: 36px; padding: 0; border-radius: 6px 0 0 6px; }
+  [data-stage] .scrollup__icon { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-stage] #qualification .qualification__button,
+  [data-stage] #qualification .qualification__button::before { transition: none; }
 }
 [data-stage] #qualification .qualification__data {
   --journey-space: 44px;

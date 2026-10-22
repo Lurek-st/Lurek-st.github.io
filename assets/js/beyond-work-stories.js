@@ -17,24 +17,37 @@ const STORY_ASSETS = {
 };
 
 const DESKTOP_SPECS = {
-  "star-trek": { tier: "core", radius: 72, x: .34, y: .48 }, rick: { tier: "core", radius: 72, x: .66, y: .52 },
-  orville: { tier: "secondary", radius: 56, x: .13, y: .47 }, futurama: { tier: "secondary", radius: 56, x: .50, y: .14 },
-  family: { tier: "satellite", radius: 50, x: .78, y: .22 }, dad: { tier: "satellite", radius: 50, x: .88, y: .42 },
-  "bad-guys": { tier: "satellite", radius: 50, x: .85, y: .70 }, kingsman: { tier: "satellite", radius: 50, x: .38, y: .86 },
-  pokemon: { tier: "secondary", radius: 56, x: .22, y: .23 }, "star-vs": { tier: "long", radius: 54, x: .18, y: .73 },
-  "star-wars": { tier: "secondary", radius: 56, x: .68, y: .84 }
+  "star-trek": { tier: "core", radius: 72 }, rick: { tier: "core", radius: 72 },
+  orville: { tier: "secondary", radius: 56 }, futurama: { tier: "secondary", radius: 56 },
+  family: { tier: "satellite", radius: 50 }, dad: { tier: "satellite", radius: 50 },
+  "bad-guys": { tier: "satellite", radius: 50 }, kingsman: { tier: "satellite", radius: 50 },
+  pokemon: { tier: "secondary", radius: 56 }, "star-vs": { tier: "long", radius: 54 },
+  "star-wars": { tier: "secondary", radius: 56 }
 };
 
-const PORTRAIT_POINTS = {
-  "star-trek": { x: .32, y: .47 }, rick: { x: .68, y: .49 }, futurama: { x: .50, y: .28 }, pokemon: { x: .34, y: .09 },
-  family: { x: .66, y: .10 }, orville: { x: .12, y: .30 }, dad: { x: .88, y: .31 }, "star-vs": { x: .14, y: .66 },
-  "bad-guys": { x: .86, y: .68 }, kingsman: { x: .50, y: .66 }, "star-wars": { x: .50, y: .84 }
+const COMPOSITION_POINTS = {
+  "star-trek": { x: .34, y: .43 }, rick: { x: .65, y: .48 }, futurama: { x: .50, y: .12 }, pokemon: { x: .23, y: .17 },
+  family: { x: .76, y: .19 }, orville: { x: .12, y: .40 }, dad: { x: .89, y: .43 }, "star-vs": { x: .18, y: .66 },
+  "bad-guys": { x: .85, y: .68 }, kingsman: { x: .40, y: .81 }, "star-wars": { x: .65, y: .83 }
+};
+const NARROW_POINTS = {
+  "star-trek": { x: .32, y: .36 }, rick: { x: .68, y: .40 }, futurama: { x: .50, y: .11 }, pokemon: { x: .20, y: .14 },
+  family: { x: .80, y: .17 }, orville: { x: .16, y: .60 }, dad: { x: .86, y: .58 }, "star-vs": { x: .50, y: .61 },
+  "bad-guys": { x: .83, y: .82 }, kingsman: { x: .17, y: .83 }, "star-wars": { x: .50, y: .87 }
 };
 
-const TABLET_RADII = { core: 64, secondary: 52, satellite: 46, long: 50 };
-const MOBILE_RADII = { core: 56, secondary: 46, satellite: 42, long: 44 };
-const FORCE = { positionStrength: .055, collisionStrength: .95, collisionIterations: 3, collisionPadding: 2, desktopEdgePadding: 10, mobileEdgePadding: 8, velocityDecay: .45, desktopHoverScale: 1.4, tapScale: 1.3, expandDuration: 180, tapExpandDuration: 200, shrinkDuration: 240, hoverAlpha: .35, leaveAlpha: .28 };
-const REST_LAYOUT = { desktopSpan: .60, portraitHeight: .64, gap: 5 };
+const MOBILE_RADII = { core: 49, secondary: 43, satellite: 39, long: 41 };
+const NARROW_RADII = { core: 46, secondary: 40, satellite: 36, long: 39 };
+const FORCE = { positionStrength: .055, collisionStrength: .95, collisionIterations: 3, collisionPadding: 2, desktopEdgePadding: 10, mobileEdgePadding: 8, velocityDecay: .45, activeScale: 1.25, expandDuration: 360, shrinkDuration: 420, hoverAlpha: .35, leaveAlpha: .28 };
+const REST_LAYOUT = { desktopSpan: .57, mobileSpan: .68, narrowSpan: .80, gap: 5 };
+const MOBILE_ROWS = [
+  ["pokemon", "futurama", "family"], ["orville", "star-trek", "dad"],
+  ["star-vs", "rick", "bad-guys"], ["kingsman", "star-wars"]
+];
+const WIDE_MOBILE_ROWS = [
+  ["pokemon", "futurama", "family", "dad"], ["orville", "star-trek", "rick"],
+  ["star-vs", "kingsman", "star-wars", "bad-guys"]
+];
 const STEP_MS = 1000 / 60;
 
 let controllerPromise;
@@ -56,7 +69,7 @@ async function createStoriesController() {
   const cache = new Map();
   let selectedId = buttons.find((button) => button.getAttribute("aria-selected") === "true")?.dataset.story || buttons[0].dataset.story;
   let requestId = 0;
-  let activeSlot = 0;
+  let activePreviewElement = null;
   let activePreviewId = selectedId;
   let simulation;
   let collideForce;
@@ -72,6 +85,7 @@ async function createStoriesController() {
   let lastTimestamp = 0;
   let accumulatedTime = 0;
   let blockedGrowthMs = 0;
+  let mobileRestCache;
 
   const nodes = buttons.map((button) => {
     const spec = DESKTOP_SPECS[button.dataset.story];
@@ -79,28 +93,37 @@ async function createStoriesController() {
   });
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
 
-  function layoutMode() { return window.innerWidth < 600 ? "mobile" : window.innerWidth < 900 ? "tablet" : "desktop"; }
+  function layoutMode() { return window.innerWidth < 900 ? "mobile" : "desktop"; }
   function interactionMode() { return finePointerMedia.matches ? "hover" : "tap"; }
   function edgePadding() { return layout === "mobile" ? FORCE.mobileEdgePadding : FORCE.desktopEdgePadding; }
-  function radiusFor(node) { return layout === "desktop" ? DESKTOP_SPECS[node.id].radius : layout === "tablet" ? TABLET_RADII[node.tier] : MOBILE_RADII[node.tier]; }
+  function radiusFor(node) {
+    if (layout === "desktop") return DESKTOP_SPECS[node.id].radius * Math.min(1.1, width / 500);
+    // Keep the longest unbreakable English word clear of the circle's edge.
+    const scale = Math.min(1.28, Math.max(1, width / 390));
+    if (node.id === "dad") return (width < 320 ? 39 : 41) * scale;
+    return (width < 320 ? NARROW_RADII : MOBILE_RADII)[node.tier] * scale;
+  }
   function pointFor(node) {
-    if (layout === "desktop") return DESKTOP_SPECS[node.id];
-    const point = PORTRAIT_POINTS[node.id];
-    if (layout === "mobile" && node.isCore) {
-      const side = node.id === "star-trek" ? -1 : 1;
-      // Narrow screens need a diagonal contact: two large circles cannot
-      // expand side by side against both walls, even with space above them.
-      const stagger = Math.max(0, Math.min(1, (320 - width) / 40)) * .10;
-      return { x: side < 0 ? .29 : .71, y: point.y + side * stagger };
-    }
-    return point;
+    return (layout === "mobile" && width < 320 ? NARROW_POINTS : COMPOSITION_POINTS)[node.id];
   }
   function restPositions() {
+    const cacheKey = `${width}:${height}`;
+    if (layout === "mobile" && mobileRestCache?.key === cacheKey) return mobileRestCache.targets.map(node => ({ ...node }));
     const centerX = width / 2; const centerY = height / 2;
-    const spanX = layout === "desktop" ? REST_LAYOUT.desktopSpan : 1;
-    const spanY = layout === "desktop" ? REST_LAYOUT.desktopSpan : REST_LAYOUT.portraitHeight;
+    const spanX = layout === "desktop" ? REST_LAYOUT.desktopSpan : width < 320 ? REST_LAYOUT.narrowSpan : REST_LAYOUT.mobileSpan;
+    const spanY = layout === "mobile" ? spanX * 360 / height : spanX;
+    const rows = width < 420 ? MOBILE_ROWS : WIDE_MOBILE_ROWS;
+    const scale = Math.min(1.28, Math.max(1, width / 390));
     const targets = nodes.map((node) => {
       const point = pointFor(node);
+      if (layout === "mobile" && width >= 320) {
+        const rowIndex = rows.findIndex(row => row.includes(node.id));
+        const row = rows[rowIndex]; const column = row.indexOf(node.id);
+        const offset = width < 420 ? 12 : -22;
+        return { id: node.id, isCore: node.isCore, currentRadius: node.normalRadius, vx: 0, vy: 0,
+          x: centerX + (column - (row.length - 1) / 2) * (width - 100 * scale) / (Math.max(...rows.map(row => row.length)) - 1) + (rowIndex % 2 ? offset : -offset),
+          y: 60 * scale + rowIndex * (height - 120 * scale) / (rows.length - 1) };
+      }
       return { id: node.id, isCore: node.isCore, currentRadius: node.normalRadius, vx: 0, vy: 0,
         x: centerX + (point.x * width - centerX) * spanX,
         y: centerY + (point.y * height - centerY) * spanY };
@@ -110,11 +133,25 @@ async function createStoriesController() {
     if (!solveContacts(targets, width, height, edgePadding(), REST_LAYOUT.gap, 480)) {
       solveContacts(targets, width, height, edgePadding(), FORCE.collisionPadding * 2, 480);
     }
+    if (layout === "mobile") {
+      // Compact the whole contact network, not only each circle's nearest pair.
+      // The feasible result becomes the spring target, so the resting layout
+      // stays still instead of continually pushing against collision forces.
+      for (let pass = 0; pass < 140; pass += 1) {
+        const previous = targets.map(node => ({ x: node.x, y: node.y }));
+        targets.forEach(node => { node.x = centerX + (node.x - centerX) * .994; node.y = centerY + (node.y - centerY) * .988; });
+        if (!solveContacts(targets, width, height, edgePadding(), REST_LAYOUT.gap, 80)) {
+          targets.forEach((node, index) => Object.assign(node, previous[index]));
+          break;
+        }
+      }
+    }
     const left = Math.min(...targets.map((node) => node.x - node.currentRadius));
     const right = Math.max(...targets.map((node) => node.x + node.currentRadius));
     const top = Math.min(...targets.map((node) => node.y - node.currentRadius));
     const bottom = Math.max(...targets.map((node) => node.y + node.currentRadius));
     targets.forEach((node) => { node.x += centerX - (left + right) / 2; node.y += centerY - (top + bottom) / 2; });
+    if (layout === "mobile") mobileRestCache = { key: cacheKey, targets: targets.map(node => ({ ...node })) };
     return targets;
   }
   function solve(iterations) { return solveContacts(nodes, width, height, edgePadding(), FORCE.collisionPadding * 2, iterations); }
@@ -248,12 +285,23 @@ async function createStoriesController() {
     else { lastTimestamp = 0; accumulatedTime = 0; }
   }
   function start(preserve = false) {
+    // CSS and the solver use the same compact bounds, including narrow sidebars.
+    const availableWidth = cluster.getBoundingClientRect().width;
+    const mobileHeight = availableWidth < 320 ? 370 : availableWidth < 390 ? 368 - (availableWidth - 320) * .5 : availableWidth < 420 ? 330 : 360 + (availableWidth - 420) * .2;
+    const compactHeight = layoutMode() === "mobile" ? `${Math.ceil(mobileHeight)}px` : "";
+    if (cluster.style.height !== compactHeight) cluster.style.height = compactHeight;
     const rect = cluster.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const oldWidth = width; const oldHeight = height; const priorLayout = layout; const priorInteraction = interaction;
     width = rect.width; height = rect.height; layout = layoutMode(); interaction = interactionMode();
-    const reset = motionMedia.matches || priorLayout !== layout || priorInteraction !== interaction;
-    nodes.forEach((node) => { node.normalRadius = radiusFor(node); });
+    cluster.style.setProperty('--story-mobile-scale', String(Math.min(1.18, Math.max(1, width / 390))));
+    const mobileSizeChanged = oldWidth && (layout === "mobile" || priorLayout === "mobile") && (Math.abs(oldWidth - width) > .5 || Math.abs(oldHeight - height) > .5);
+    const reset = motionMedia.matches || priorLayout !== layout || priorInteraction !== interaction || mobileSizeChanged;
+    nodes.forEach((node) => {
+      node.normalRadius = radiusFor(node);
+      // Text keeps its resting measure while the surrounding circle expands.
+      node.button.style.setProperty('--story-label-width', `${node.normalRadius * 1.68}px`);
+    });
     if (reset) resetInteractions();
     const targets = restPositions();
     nodes.forEach((node, index) => {
@@ -295,7 +343,7 @@ async function createStoriesController() {
     const current = type === "hover" ? hovered : tapped; if (node === current) return;
     if (current) release(current, false); if (type === "hover") hovered = node; else tapped = node;
     node.activeAnchor = { x: node.x, y: node.y }; node.button.dataset.physicalActive = "true";
-    transitionRadius(node, node.normalRadius * (type === "hover" ? FORCE.desktopHoverScale : FORCE.tapScale), type === "hover" ? FORCE.expandDuration : FORCE.tapExpandDuration); reheat(FORCE.hoverAlpha);
+    transitionRadius(node, node.normalRadius * FORCE.activeScale, FORCE.expandDuration); reheat(FORCE.hoverAlpha);
   }
   function titleFor(id) { return nodeById.get(id)?.button.textContent.trim() || id; }
   function altFor(id) { const title = titleFor(id); return document.documentElement.lang.startsWith("zh") ? `${title} \u7684\u5c55\u793a\u56fe\u7247` : `Preview image for ${title}`; }
@@ -368,22 +416,40 @@ async function createStoriesController() {
     if (state === 'loading') loadingTimer = setTimeout(() => { status.hidden = false; }, 350);
   }
   function renderPreview(id, src) {
-    const slots = [...preview.querySelectorAll('.beyond-work__stories-preview-slot')];
-    const current = slots[activeSlot];
-    const nextIndex = activePreviewId ? 1 - activeSlot : activeSlot;
-    const next = slots[nextIndex];
+    if (activePreviewId === id && activePreviewElement) { previewState('ready'); return; }
+    const current = activePreviewElement;
+    // Never replace pixels in a layer that is still fading out. Fast selections
+    // may briefly use another layer; each departing layer removes itself.
+    let next = preview.querySelector('.beyond-work__stories-preview-slot:not(.is-active):not(.is-leaving)');
+    if (!next) {
+      next = document.createElement('div');
+      next.className = 'beyond-work__stories-preview-slot';
+      next.innerHTML = '<img class="beyond-work__stories-preview-background" alt="" aria-hidden="true"><img class="beyond-work__stories-preview-foreground" alt="">';
+    }
+    preview.insertBefore(next, preview.querySelector('.beyond-work__stories-load-status'));
     next.querySelector('.beyond-work__stories-preview-background').src = src;
     const foreground = next.querySelector('.beyond-work__stories-preview-foreground');
     foreground.src = src; foreground.alt = altFor(id);
     next.setAttribute('aria-hidden', 'false');
-    // The image is already decoded. Synchronous state changes cannot leave a
-    // queued animation frame from an earlier selection above the latest one.
     next.classList.add('is-active');
-    if (current !== next) {
+    const reduced = motionMedia.matches || document.body.classList.contains('motion-paused');
+    const duration = reduced ? 100 : 460;
+    const enter = next.animate([
+      { opacity: 0, transform: reduced ? 'none' : 'translate3d(14px, 6px, 0) scale(.975)' },
+      { opacity: 1, transform: 'none' }
+    ], { duration: current ? duration : 0, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    enter.finished.then(() => enter.cancel()).catch(() => {});
+    if (current) {
+      const painted = getComputedStyle(current);
+      const from = { opacity: painted.opacity, transform: painted.transform };
+      current.getAnimations().forEach(animation => animation.cancel());
       current.classList.remove('is-active'); current.setAttribute('aria-hidden', 'true');
+      current.classList.add('is-leaving');
       current.querySelector('.beyond-work__stories-preview-foreground').alt = '';
+      current.animate([from, { opacity: 0, transform: reduced ? 'none' : 'translate3d(-10px, -3px, 0) scale(.985)' }],
+        { duration, easing: 'cubic-bezier(.4, 0, .2, 1)' }).finished.then(() => current.remove()).catch(() => current.remove());
     }
-    activeSlot = nextIndex; activePreviewId = id;
+    activePreviewElement = next; activePreviewId = id;
     preview.dataset.activePreview = id;
     previewState('ready');
   }
@@ -435,7 +501,11 @@ async function createStoriesController() {
     });
   });
   new ResizeObserver(refreshLayout).observe(cluster); window.addEventListener("resize", refreshLayout);
-  motionMedia.addEventListener("change", refreshLayout); finePointerMedia.addEventListener("change", refreshLayout);
+  motionMedia.addEventListener("change", () => {
+    refreshLayout();
+    if (motionMedia.matches) preview.getAnimations({ subtree: true }).forEach(animation => animation.finish());
+  });
+  finePointerMedia.addEventListener("change", refreshLayout);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stopFrames();
     else if (!motionMedia.matches && (nodes.some((node) => node.radiusAnimation) || simulation.alpha() > simulation.alphaMin())) wake();

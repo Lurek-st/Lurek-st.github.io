@@ -11,13 +11,13 @@
   --bw-label: #c9c4dc;
   --bw-sport: #b5afc5;
   --bw-game: #c8c3d4;
-  --bw-border: rgba(145, 129, 188, .34);
-  --bw-surface: rgba(34, 30, 50, .72);
+  --bw-border: rgba(145, 129, 188, .28);
+  --bw-surface: rgba(34, 30, 50, .40);
   --bw-bubble-text: #d9d4e5;
   --bw-core-surface: rgba(42, 36, 63, .82);
   --bw-core-border: rgba(158, 137, 220, .52);
   --bw-core-text: #f0edf7;
-  --bw-selected-surface: rgba(78, 57, 137, .38);
+  --bw-selected-surface: rgba(78, 57, 137, .30);
   --bw-selected-border: rgba(126, 93, 238, .96);
   --bw-selected-text: #faf8ff;
   --bw-slider-inactive: rgba(241, 238, 247, .42);
@@ -108,8 +108,10 @@ html[lang="zh-CN"] #beyond-work [lang="en"] { display: none; }
 #beyond-work .beyond-work__opening { display: grid; grid-template-columns: 2fr 4fr; gap: 36px; align-items: start; margin-bottom: 6.375rem; }
 #beyond-work .beyond-work__opening .beyond-work__module + .beyond-work__module { margin-top: 0; }
 #beyond-work .beyond-work__module--think { min-height: 344px; padding: 1.75rem 0 3.25rem; overflow: visible; }
-#beyond-work .beyond-work__module--think::after { position: absolute; right: -15px; bottom: -94px; content: "?"; color: var(--bw-question); font: 700 300px/.8 var(--bw-sans); pointer-events: none; }
+#beyond-work .beyond-work__think-mark { position: absolute; right: 6px; bottom: -58px; color: var(--bw-question); font: 450 300px/1 var(--stage-signature, Georgia, serif); transform: rotate(-12deg); transform-origin: 50% 65%; pointer-events: none; user-select: none; }
 #beyond-work .beyond-work__module--think .beyond-work__module-label { margin-top: 1.5rem; }
+#beyond-work .beyond-work__module--think .beyond-work__lead,
+#beyond-work .beyond-work__module--stories .beyond-work__lead { text-wrap: balance; }
 #beyond-work .beyond-work__think-echo { position: relative; z-index: 1; margin: 1.25rem 0 0; color: var(--bw-muted); font: 400 13px/1.65 var(--bw-sans); }
 #beyond-work .beyond-work__module--think .beyond-work__copy { position: relative; z-index: 1; margin-top: 2.5rem; }
 #beyond-work .beyond-work__module--companions { padding-top: .5rem; }
@@ -244,7 +246,7 @@ html[lang="zh-CN"] #beyond-work [lang="en"] { display: none; }
   #beyond-work .beyond-work__stories-layout { grid-template-columns: 1fr; gap: 35px; }
   #beyond-work .beyond-work__opening { margin-bottom: 4.625rem; }
   #beyond-work .beyond-work__module--think { min-height: 270px; }
-  #beyond-work .beyond-work__module--think::after { font-size: 240px; }
+  #beyond-work .beyond-work__think-mark { font-size: 224px; right: 12px; bottom: -28px; }
   #beyond-work .beyond-work__companions-media { display: grid; height: auto; margin-top: 1.5rem; grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); align-items: end; gap: 10px; }
   #beyond-work .beyond-work__companions-media figure,
   #beyond-work .beyond-work__companions-media figure:nth-child(n) { position: static; width: 100%; margin: 0; box-shadow: none; }
@@ -261,9 +263,9 @@ html[lang="zh-CN"] #beyond-work [lang="en"] { display: none; }
   #beyond-work .beyond-work__ribbon-items { gap: 34px; padding-right: 34px; }
   #beyond-work .beyond-work__ribbon-items li { font-size: 19px; }
   #beyond-work .beyond-work__play-brick { margin-bottom: 4.875rem; }
-  #beyond-work .beyond-work__stories-layout { gap: 25px; }
-  #beyond-work .beyond-work__stories-cluster { width: min(340px, 100%); height: 630px; margin-inline: auto; }
-  #beyond-work .beyond-work__stories-preview { max-width: none; }
+  #beyond-work .beyond-work__stories-layout { gap: 16px; }
+  #beyond-work .beyond-work__stories-cluster { width: min(520px, 100%); height: 360px; margin-inline: auto; }
+  #beyond-work .beyond-work__stories-preview { grid-row: 1; max-width: 600px; justify-self: center; }
   #beyond-work .beyond-work__module--music { min-height: 218px; margin-bottom: 4.125rem; }
   #beyond-work .beyond-work__music-folio { width: min(66vw, 240px); }
   #beyond-work .beyond-work__soundtrack { width: min(100%, 350px); margin-top: 30px; }
@@ -306,14 +308,19 @@ html[lang="zh-CN"] #beyond-work [lang="en"] { display: none; }
 #beyond-work .beyond-work__stories-cluster.is-stories-runtime button,
 #beyond-work .beyond-work__stories-cluster.is-stories-runtime button:nth-child(n) { position: absolute; inset: 0 auto auto 0; justify-self: start; margin: 0; padding: 0; overflow: visible; cursor: pointer; transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease; will-change: transform, width, height; }
 #beyond-work .beyond-work__story-label { position: absolute; inset: 0; display: grid; place-items: center; width: auto; max-width: none; box-sizing: border-box; padding: 0 13%; color: inherit; font: inherit; line-height: inherit; letter-spacing: inherit; text-align: center; pointer-events: none; overflow-wrap: normal; word-break: normal; white-space: normal; writing-mode: horizontal-tb; text-orientation: mixed; }
-#beyond-work .beyond-work__stories-cluster button[data-tier="core"] { border-color: var(--bw-core-border); background: var(--bw-core-surface); color: var(--bw-core-text); font-size: 18px; font-weight: 600; }
-#beyond-work .beyond-work__stories-cluster button[data-tier="secondary"] { font-size: 15px; font-weight: 600; }
+#beyond-work .beyond-work__stories-cluster button[data-tier="core"] { font-size: 18px; font-weight: 500; }
+#beyond-work .beyond-work__stories-cluster button[data-tier="secondary"] { font-size: 15px; font-weight: 500; }
 #beyond-work .beyond-work__stories-cluster button[data-tier="satellite"] { font-size: 14px; font-weight: 500; }
 #beyond-work .beyond-work__stories-cluster button[data-tier="long"] { font-size: 13px; font-weight: 500; }
+#beyond-work .beyond-work__stories-cluster.is-stories-runtime button { font-weight: 500; line-height: 1.25; transition-duration: 220ms; }
+#beyond-work .is-stories-runtime .beyond-work__story-label { inset: 50% auto auto 50%; width: var(--story-label-width); padding: 0; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; }
 #beyond-work .beyond-work__stories-cluster.is-stories-runtime button.is-selected { border-color: var(--bw-selected-border); background: var(--bw-selected-surface); color: var(--bw-selected-text); }
 #beyond-work .beyond-work__stories-cluster.is-stories-runtime button[data-physical-active="true"] { z-index: 5; }
+@media (max-width: 359px) {
+  #beyond-work .beyond-work__stories-cluster.is-stories-runtime button[data-tier="long"] { line-height: 1.2; }
+}
 #beyond-work .beyond-work__stories-preview-slot,
-#beyond-work .beyond-work__stories-preview-fallback { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity 180ms ease-in-out; }
+#beyond-work .beyond-work__stories-preview-fallback { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; }
 #beyond-work .beyond-work__stories-preview-slot.is-active,
 #beyond-work .beyond-work__stories-preview-fallback.is-active { opacity: 1; }
 #beyond-work .beyond-work__stories-preview-background,
@@ -325,8 +332,16 @@ html[lang="zh-CN"] #beyond-work [lang="en"] { display: none; }
 #beyond-work .beyond-work__stories-load-status button[hidden] { display: none; }
 #beyond-work .beyond-work__stories-load-status button { min-height: 32px; background: transparent; color: var(--bw-accent); font: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 #beyond-work .beyond-work__stories-preview-fallback { display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 38%, rgba(115, 83, 232, .16), transparent 56%), var(--bw-bg-deep); color: var(--bw-text); font: 500 16px/1.35 var(--bw-sans); letter-spacing: -.015em; text-align: center; }
-@media (max-width: 520px) {
-  #beyond-work .beyond-work__stories-cluster.is-stories-runtime { display: block; height: 630px; min-height: 630px; }
+@media (max-width: 899px) {
+  #beyond-work .beyond-work__stories-cluster:not(.is-stories-runtime) { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; height: auto; min-height: 0; }
+  #beyond-work .beyond-work__stories-cluster:not(.is-stories-runtime) button:nth-child(n) { position: relative; inset: auto; flex: 0 0 84px; width: 84px; height: 84px; margin: 0; padding: 0; }
+  #beyond-work .beyond-work__stories-cluster.is-stories-runtime { display: block; min-height: 0; }
+  #beyond-work .beyond-work__stories-cluster button[data-tier="core"] { font-size: calc(16px * var(--story-mobile-scale, 1)); }
+  #beyond-work .beyond-work__stories-cluster button[data-tier="secondary"] { font-size: calc(14px * var(--story-mobile-scale, 1)); }
+  #beyond-work .beyond-work__stories-cluster button[data-tier="satellite"],
+  #beyond-work .beyond-work__stories-cluster button[data-tier="long"] { font-size: calc(13px * var(--story-mobile-scale, 1)); }
+  #beyond-work .beyond-work__story-label { display: flex; align-items: center; justify-content: center; padding-inline: 8%; }
+  #beyond-work .is-stories-runtime .beyond-work__story-label { padding: 0; }
 }
 
 /* 08 runtime enhancement: frozen Travel slider and two-chapter accordion. */
@@ -427,8 +442,8 @@ html[lang="zh-CN"] #beyond-work [lang="en"] { display: none; }
 :root.js-enabled #beyond-work .beyond-work__music-folio.scroll-animate ~ .beyond-work__soundtrack,
 :root.js-enabled #beyond-work .beyond-work__folio.scroll-animate ~ .beyond-work__travel-stage { transition-delay: 220ms; }
 :root.js-enabled #beyond-work .beyond-work__folio.scroll-animate ~ .beyond-work__travel-note { transition-delay: 240ms; }
-:root.js-enabled #beyond-work .beyond-work__module--think:has(> .beyond-work__folio.scroll-animate)::after { opacity: 0; transition: opacity 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) 220ms; }
-:root.js-enabled #beyond-work .beyond-work__module--think:has(> .beyond-work__folio.scroll-animate.active)::after { opacity: 1; }
+:root.js-enabled #beyond-work .beyond-work__module--think:has(> .beyond-work__folio.scroll-animate) > .beyond-work__think-mark { opacity: 0; transition: opacity 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) 220ms; }
+:root.js-enabled #beyond-work .beyond-work__module--think:has(> .beyond-work__folio.scroll-animate.active) > .beyond-work__think-mark { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   :root.js-enabled #beyond-work .beyond-work__header.scroll-animate .beyond-work__title,
   :root.js-enabled #beyond-work .beyond-work__header.scroll-animate .beyond-work__subtitle,
@@ -449,7 +464,7 @@ html[lang="zh-CN"] #beyond-work [lang="en"] { display: none; }
   :root.js-enabled #beyond-work .beyond-work__folio.scroll-animate ~ .beyond-work__travel-slider,
   :root.js-enabled #beyond-work .beyond-work__folio.scroll-animate ~ .beyond-work__travel-stage,
   :root.js-enabled #beyond-work .beyond-work__folio.scroll-animate ~ .beyond-work__travel-note { opacity: 1; transform: none; transition: none; }
-  :root.js-enabled #beyond-work .beyond-work__module--think:has(> .beyond-work__folio.scroll-animate)::after { opacity: 1; transition: none; }
+  :root.js-enabled #beyond-work .beyond-work__module--think:has(> .beyond-work__folio.scroll-animate) > .beyond-work__think-mark { opacity: 1; transition: none; }
 }
 @media (max-width: 720px) {
   #beyond-work .beyond-work__travel-stage { min-height: 560px; }

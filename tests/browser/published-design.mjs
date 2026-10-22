@@ -138,6 +138,19 @@ try {
     await page.locator('.nav__link[href="#beyond-work"]').click();
     await page.waitForFunction(() => document.querySelector('.nav__link[href="#beyond-work"]').classList.contains('active-link'));
     check(id + ' Life navigation reaches correct section', new URL(page.url()).hash === '#beyond-work' && (config.width >= 768 || await page.locator('#nav-toggle').getAttribute('aria-expanded') === 'false'));
+    if (config.width >= 768) {
+      await page.waitForFunction(() => ['rest', 'static-reduced'].includes(document.querySelector('.site-field').dataset.fieldState));
+      check(id + ' desktop contours turn smoothly across their joins', await page.locator('[data-field-path]').evaluateAll(es => es.every(e => {
+        const d = e.getAttribute('d');
+        const first = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        first.setAttribute('d', d.split(/[CS]/).slice(0, 2).join('C'));
+        const join = first.getTotalLength();
+        const a = e.getPointAtLength(join - 2), b = e.getPointAtLength(join), c = e.getPointAtLength(join + 2);
+        const incoming = Math.atan2(b.y - a.y, b.x - a.x), outgoing = Math.atan2(c.y - b.y, c.x - b.x);
+        const turn = Math.atan2(Math.sin(outgoing - incoming), Math.cos(outgoing - incoming));
+        return Math.abs(turn) < Math.PI / 90;
+      })));
+    }
 
     await at(page, '#portfolio');
     item.projectStates = [];
@@ -171,7 +184,11 @@ try {
     await at(page, '#qualification');
     for (const [tab, count] of [['work', 5], ['certifications', 3], ['education', 4]]) {
       await page.locator('#qualification-tab-' + tab).click();
-      check(id + ' experience ' + tab, await page.locator('#qualification-tab-' + tab).getAttribute('aria-selected') === 'true' && await page.locator('#' + tab + ' .qualification__data').count() === count);
+      await page.waitForFunction(tab => {
+        const panel = document.getElementById(tab);
+        return panel.classList.contains('qualification__active') && [...panel.querySelectorAll('.qualification__data')].every(e => +getComputedStyle(e).opacity > .99);
+      }, tab);
+      check(id + ' experience ' + tab, await page.locator('#qualification-tab-' + tab).getAttribute('aria-selected') === 'true' && await page.locator('#' + tab + ' .qualification__data').count() === count && await page.locator('.qualification__content:visible').count() === 1);
     }
     await at(page, '#about');
     if (!config.reducedMotion) {
@@ -179,9 +196,51 @@ try {
       await page.waitForFunction(() => document.querySelectorAll('[data-about-reel-indicator]')[2].getAttribute('aria-current') === 'true');
       check(id + ' About reel selects requested card', await page.locator('[data-about-reel-indicator]').nth(2).getAttribute('aria-current') === 'true');
     } else check(id + ' reduced motion exposes static About content', (await page.locator('#about').innerText()).length > 100 && !await page.locator('[data-about-reel-indicator]').nth(2).isVisible());
+    await at(page, '.beyond-work__companions-media');
+    const pet = page.locator('.beyond-work__companion-button').nth(2);
+    await pet.hover(); await page.waitForTimeout(600);
+    check(id + ' pet hover brings small cat forward', await page.locator('.beyond-work__companions-media').getAttribute('data-companion-selected') === '2');
+    await pet.click(); await page.mouse.move(1, 85); await page.waitForTimeout(600);
+    const petAreas = await page.locator('.beyond-work__companions-media figure').evaluateAll(es => es.map(e => {
+      const transform = new DOMMatrixReadOnly(getComputedStyle(e).transform);
+      return e.offsetWidth * e.offsetHeight * Math.abs(transform.a * transform.d - transform.b * transform.c);
+    }));
+    check(id + ' pet click persists with clear visual hierarchy', await pet.getAttribute('aria-pressed') === 'true' && await page.locator('.beyond-work__companions-media').getAttribute('data-companion-selected') === '2' && petAreas[2] > Math.max(petAreas[0], petAreas[1]) * 1.2, petAreas);
+    await pet.press('Escape'); await page.waitForTimeout(600);
+    check(id + ' pet Escape restores unselected collage', await page.locator('.beyond-work__companions-media').getAttribute('data-companion-selected') === 'none' && await pet.getAttribute('aria-pressed') === 'false');
+
     await at(page, '.beyond-work__module--stories');
+    if (config.width < 900) {
+      await page.mouse.move(1, 85); await page.waitForTimeout(800);
+      const packing = await page.locator('.beyond-work__stories-cluster').evaluate(cluster => {
+        const box = cluster.getBoundingClientRect();
+        const preview = document.querySelector('.beyond-work__stories-preview').getBoundingClientRect();
+        const circles = [...cluster.querySelectorAll('[data-story]')].map(e => {
+          const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 };
+        });
+        return { widthRatio: box.width / preview.width, pictureGap: Math.min(...circles.map(c => c.y - c.r)) - preview.bottom,
+          neighbors: circles.map(a => circles.filter(b => a !== b && Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r < 9).length) };
+      });
+      check(id + ' mobile circles form a connected compact group', packing.neighbors.every(n => n >= 1) && packing.neighbors.filter(n => n >= 2).length >= 9, packing);
+      check(id + ' mobile group matches image scale without a large gap', packing.widthRatio >= .85 && packing.pictureGap >= 12 && packing.pictureGap <= 55, packing);
+    }
+    if (config.width === 1440) {
+      await page.mouse.move(1, 85); await page.waitForTimeout(1100);
+      const centers = () => page.locator('[data-story]').evaluateAll(es => es.map(e => { const r = e.getBoundingClientRect(); return { id: e.dataset.story, x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
+      const beforeHover = await centers();
+      await page.locator('[data-story="star-wars"]').hover(); await page.waitForTimeout(800);
+      const afterHover = await centers();
+      const displaced = afterHover.filter(e => e.id !== 'star-wars').map((e) => { const before = beforeHover.find(b => b.id === e.id); return Math.hypot(e.x - before.x, e.y - before.y); });
+      check('outer story bubble visibly moves at least two neighbors', displaced.filter(d => d > 2).length >= 2, displaced);
+    }
     await page.locator('[data-story="star-wars"]').click();
-    check(id + ' Stories selection works', await page.locator('[data-story="star-wars"]').getAttribute('aria-selected') === 'true');
+    await page.waitForFunction(() => {
+      const preview = document.querySelector('[data-beyond-work-stories-preview]');
+      const image = preview.querySelector('.is-active .beyond-work__stories-preview-foreground');
+      return preview.dataset.activePreview === 'star-wars' && image?.complete && image.naturalWidth > 0;
+    });
+    check(id + ' Stories selection matches rendered Marvel image', await page.locator('[data-story="star-wars"]').getAttribute('aria-selected') === 'true' && /marvel/.test(await page.locator('.is-active .beyond-work__stories-preview-foreground').getAttribute('src')));
+    check(id + ' exact life mentor description', (await page.locator('[i18n="portfolio6__description"]').textContent()).trim() === (config.lang === 'cn' ? '为校内生活导师培训开发的轻量报名系统。' : 'A lightweight registration system built for campus life mentor training.'));
 
     await at(page, '.beyond-work__module--road');
     await page.waitForFunction(() => document.querySelector('.is-travel-runtime'), null, { timeout: 20000 });
@@ -216,12 +275,12 @@ try {
     report.cases.push(item); await save(); await context.close(); console.log('DONE ' + id);
   }
 
-  for (const mode of ['no-js', 'cdn-failed', 'controller-failed', 'image-retry', 'i18n-failed']) {
+  for (const mode of ['no-js', 'cdn-failed', 'controller-failed', 'image-retry', 'i18n-failed', 'fonts-failed']) {
     const context = await makeContext(375, 'en', 'light', { javaScriptEnabled: mode !== 'no-js', reducedMotion: 'reduce' });
     let blockImage = true;
     await context.route('**/*', route => {
       const url = route.request().url();
-      if ((mode === 'cdn-failed' && url.startsWith('https://cdn.jsdelivr.net/')) || (mode === 'controller-failed' && /\/stage(?:-details)?\.js(?:\?|$)/.test(url)) || (mode === 'image-retry' && blockImage && url.includes('portfolio-robot-calibration')) || (mode === 'i18n-failed' && /\/i18n_(?:cn|en)\.json(?:\?|$)/.test(url))) return route.abort();
+      if ((mode === 'cdn-failed' && url.startsWith('https://cdn.jsdelivr.net/')) || (mode === 'controller-failed' && /\/stage(?:-details)?\.js(?:\?|$)/.test(url)) || (mode === 'image-retry' && blockImage && url.includes('portfolio-robot-calibration')) || (mode === 'i18n-failed' && /\/i18n_(?:cn|en)\.json(?:\?|$)/.test(url)) || (mode === 'fonts-failed' && /\.(?:woff2?|ttf)(?:\?|$)/.test(url))) return route.abort();
       return route.continue();
     });
     const page = await context.newPage(); page.setDefaultTimeout(15000); const diag = diagnostics(page);
@@ -247,6 +306,14 @@ try {
       check('initial language JSON failure keeps correct new Chinese fallback', copy.title === "Hello, I'm Lurek Lu" && copy.description === '一个 Marxist，同时也对 AI、商业和创业保持好奇。' && copy.life === '做项目、写思考，也把时间留给运动、音乐、游戏和旅行。' && copy.navigation === '工作之外' && copy.emails[0] === 'mailto:lurek.st2077@gmail.com', copy);
       await at(page, '#portfolio'); await page.locator('.project-tab').nth(3).click();
       check('language data failure does not break project interaction', (await projectState(page)).selected === 'portfolio5');
+    } else if (mode === 'fonts-failed') {
+      await ready(page);
+      const dark = await page.locator('body').evaluate(e => e.classList.contains('dark-theme'));
+      await page.locator('#theme-button').click();
+      check('font failure retains visible theme control and theme switching', await page.locator('#theme-button svg:visible').count() === 1 && await page.locator('body').evaluate(e => e.classList.contains('dark-theme')) !== dark);
+      await page.locator('#nav-toggle').click();
+      check('font failure retains usable menu controls', await page.locator('#nav-toggle').getAttribute('aria-expanded') === 'true' && await page.locator('#nav-menu a').first().isVisible());
+      await page.locator('#nav-toggle').click();
     } else {
       await ready(page); await at(page, '#portfolio');
       await page.waitForFunction(() => document.querySelector('[data-project-surface="portfolio1"]').dataset.mediaState === 'error');

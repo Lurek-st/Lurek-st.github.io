@@ -46,10 +46,11 @@
     const s = Math.sin(q);
     const c = Math.cos(q * .73);
     const point = (x, v, factor = 1) => (x * width + spread * factor).toFixed(2) + ' ' + (v * height).toFixed(2);
+    // Reflect the incoming handle with S so every scroll phase keeps a smooth tangent.
     if (main) {
-      return 'M'+point(1.12+s*.06,-.3)+'C'+point(.53+c*.07,.03+s*.10,.55)+' '+point(1.3-s*.06,.31+c*.12,1.2)+' '+point(.68+s*.08,.58+s*.12)+'C'+point(.38-c*.08,.74+s*.12,1.25)+' '+point(.12+s*.05,.83-c*.1,.6)+' '+point(-.27+s*.06,1.28);
+      return 'M'+point(1.12+s*.06,-.3)+'C'+point(.53+c*.07,.03+s*.10,.55)+' '+point(1.3-s*.06,.31+c*.12,1.2)+' '+point(.68+s*.08,.58+s*.12)+'S'+point(.12+s*.05,.83-c*.1,.6)+' '+point(-.27+s*.06,1.28);
     }
-    return 'M'+point(-.28,.20+s*.20)+'C'+point(.08+s*.05,-.10+c*.12,.6)+' '+point(.45+s*.06,.32+s*.13,1.2)+' '+point(.68+c*.06,.20+s*.09)+'C'+point(.90+s*.08,.10+s*.12,.8)+' '+point(1.10-c*.04,-.14+s*.10,1.1)+' '+point(1.3,-.20+s*.12);
+    return 'M'+point(-.28,.20+s*.20)+'C'+point(.08+s*.05,-.10+c*.12,.6)+' '+point(.45+s*.06,.32+s*.13,1.2)+' '+point(.68+c*.06,.20+s*.09)+'S'+point(1.10-c*.04,-.14+s*.10,1.1)+' '+point(1.3,-.20+s*.12);
   }
   function resize() {
     width = document.documentElement.clientWidth;
