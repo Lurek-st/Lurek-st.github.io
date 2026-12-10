@@ -13,6 +13,7 @@ const STORY_ASSETS = {
   pokemon: "assets/img/beyond-work/stories/pokemon.jpg",
   "star-wars": "assets/img/beyond-work/stories/marvel.jpg",
   kingsman: "assets/img/beyond-work/stories/kingsman.jpg",
+  "transformers-prime": "assets/img/beyond-work/stories/transformers-prime.webp",
   futurama: "assets/img/beyond-work/stories/futurama.jpg"
 };
 
@@ -22,18 +23,21 @@ const DESKTOP_SPECS = {
   family: { tier: "satellite", radius: 50 }, dad: { tier: "satellite", radius: 50 },
   "bad-guys": { tier: "satellite", radius: 50 }, kingsman: { tier: "satellite", radius: 50 },
   pokemon: { tier: "secondary", radius: 56 }, "star-vs": { tier: "long", radius: 54 },
-  "star-wars": { tier: "secondary", radius: 56 }
+  "star-wars": { tier: "secondary", radius: 56 },
+  "transformers-prime": { tier: "secondary", radius: 56 }
 };
 
 const COMPOSITION_POINTS = {
   "star-trek": { x: .34, y: .43 }, rick: { x: .65, y: .48 }, futurama: { x: .50, y: .12 }, pokemon: { x: .23, y: .17 },
   family: { x: .76, y: .19 }, orville: { x: .12, y: .40 }, dad: { x: .89, y: .43 }, "star-vs": { x: .18, y: .66 },
-  "bad-guys": { x: .85, y: .68 }, kingsman: { x: .40, y: .81 }, "star-wars": { x: .65, y: .83 }
+  "bad-guys": { x: .85, y: .68 }, kingsman: { x: .40, y: .81 }, "star-wars": { x: .55, y: .87 },
+  "transformers-prime": { x: .78, y: .87 }
 };
 const NARROW_POINTS = {
   "star-trek": { x: .32, y: .36 }, rick: { x: .68, y: .40 }, futurama: { x: .50, y: .11 }, pokemon: { x: .20, y: .14 },
   family: { x: .80, y: .17 }, orville: { x: .16, y: .60 }, dad: { x: .86, y: .58 }, "star-vs": { x: .50, y: .61 },
-  "bad-guys": { x: .83, y: .82 }, kingsman: { x: .17, y: .83 }, "star-wars": { x: .50, y: .87 }
+  "bad-guys": { x: .83, y: .82 }, kingsman: { x: .17, y: .83 }, "star-wars": { x: .43, y: .88 },
+  "transformers-prime": { x: .70, y: .91 }
 };
 
 const MOBILE_RADII = { core: 49, secondary: 43, satellite: 39, long: 41 };
@@ -42,10 +46,10 @@ const FORCE = { positionStrength: .055, collisionStrength: .95, collisionIterati
 const REST_LAYOUT = { desktopSpan: .57, mobileSpan: .68, narrowSpan: .80, gap: 5 };
 const MOBILE_ROWS = [
   ["pokemon", "futurama", "family"], ["orville", "star-trek", "dad"],
-  ["star-vs", "rick", "bad-guys"], ["kingsman", "star-wars"]
+  ["star-vs", "rick", "bad-guys"], ["kingsman", "star-wars", "transformers-prime"]
 ];
 const WIDE_MOBILE_ROWS = [
-  ["pokemon", "futurama", "family", "dad"], ["orville", "star-trek", "rick"],
+  ["pokemon", "futurama", "family", "dad"], ["orville", "star-trek", "rick", "transformers-prime"],
   ["star-vs", "kingsman", "star-wars", "bad-guys"]
 ];
 const STEP_MS = 1000 / 60;
@@ -61,7 +65,7 @@ async function createStoriesController() {
   const cluster = document.querySelector("#beyond-work [data-beyond-work-stories-cluster]");
   const preview = document.querySelector("#beyond-work [data-beyond-work-stories-preview]");
   const buttons = cluster ? [...cluster.querySelectorAll("button[data-story]")] : [];
-  if (!cluster || !preview || buttons.length !== 11) throw new Error("Stories runtime requires the existing 11-button cluster and preview host.");
+  if (!cluster || !preview || buttons.length !== Object.keys(STORY_ASSETS).length) throw new Error("Stories runtime requires a matching story selector and preview host.");
 
   const d3 = await import(D3_FORCE_URL);
   const motionMedia = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -288,7 +292,7 @@ async function createStoriesController() {
     // CSS and the solver use the same compact bounds, including narrow sidebars.
     const availableWidth = cluster.getBoundingClientRect().width;
     const mobileHeight = availableWidth < 320 ? 370 : availableWidth < 390 ? 368 - (availableWidth - 320) * .5 : availableWidth < 420 ? 330 : 360 + (availableWidth - 420) * .2;
-    const compactHeight = layoutMode() === "mobile" ? `${Math.ceil(mobileHeight)}px` : "";
+    const compactHeight = layoutMode() === "mobile" ? `${Math.ceil(mobileHeight + (availableWidth < 420 ? 30 : 12))}px` : "";
     if (cluster.style.height !== compactHeight) cluster.style.height = compactHeight;
     const rect = cluster.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -345,7 +349,10 @@ async function createStoriesController() {
     node.activeAnchor = { x: node.x, y: node.y }; node.button.dataset.physicalActive = "true";
     transitionRadius(node, node.normalRadius * FORCE.activeScale, FORCE.expandDuration); reheat(FORCE.hoverAlpha);
   }
-  function titleFor(id) { return nodeById.get(id)?.button.textContent.trim() || id; }
+  function titleFor(id) {
+    if (id === "transformers-prime" && document.documentElement.lang.startsWith("zh")) return "变形金刚：领袖之证";
+    return nodeById.get(id)?.button.textContent.trim() || id;
+  }
   function altFor(id) { const title = titleFor(id); return document.documentElement.lang.startsWith("zh") ? `${title} \u7684\u5c55\u793a\u56fe\u7247` : `Preview image for ${title}`; }
   function ensurePreviewMarkup() {
     if (preview.dataset.previewRenderer === "ready") return;
