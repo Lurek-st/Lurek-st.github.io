@@ -278,7 +278,7 @@
     initialized = true;
     initCompanions();
     initStayMoving();
-    import("./beyond-work-stories.js?v=20261022-life")
+    import("./beyond-work-stories.js?v=20261210-prime")
       .then(({ initStories }) => initStories())
       .then((controller) => { storiesController = controller; })
       .catch((error) => console.warn("Stories D3 runtime unavailable; retaining the static fallback.", error));
