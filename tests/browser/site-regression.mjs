@@ -432,7 +432,7 @@ async function runCriticalInteractions(browser, url) {
   await page.locator('#beyond-work .beyond-work__module--stories').scrollIntoViewIfNeeded();
   await page.waitForSelector('.beyond-work__stories-cluster.is-stories-runtime', { timeout: 15000 });
   const storyOptions = page.locator('.beyond-work__stories-cluster [role="option"]');
-  assert(await storyOptions.count() === 11, 'Story selector option count changed.');
+  assert(await storyOptions.count() === 12, 'Story selector option count changed.');
   assert(await page.locator('.beyond-work__stories-cluster [role="option"][tabindex="0"]').count() === 1, 'Story selector must expose one roving tab stop.');
   const storyBefore = await page.locator('.beyond-work__stories-cluster [aria-selected="true"]').getAttribute('data-story');
   await page.locator('.beyond-work__stories-cluster [aria-selected="true"]').focus();
